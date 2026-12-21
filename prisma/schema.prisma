@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CO_FOUNDER
+  ADMIN
+  EDITOR
+}
+
+enum Department {
+  DEVELOPMENT
+  AI_ML
+  CYBERSECURITY
+  RESEARCH_INNOVATION
+  DESIGN
+  OPERATIONS_MANAGEMENT
+}
+
+enum OperationCategory {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+  RESEARCH
+  HACKATHON
+  INTERNAL
+}
+
+enum OperationStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+  ARCHIVED
+}
+
+enum ProjectStatus {
+  IDEA
+  IN_DEVELOPMENT
+  BETA
+  PRODUCTION
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  PENDING
+  UNDER_REVIEW
+  SHORTLISTED
+  APPROVED
+  REJECTED
+}
+
+enum AnnouncementType {
+  INFO
+  OPERATION
+  RECRUITMENT
+  EVENT
+  URGENT
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         UserRole      @default(ADMIN)
+  avatarUrl    String?
+  active       Boolean       @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  blogPosts    BlogPost[]
+  reviews      Application[] @relation("ReviewedApplications")
+}
+
+model Founder {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  name                 String
+  roleTitle            String   @default("Co-Founder")
+  displayOrder         Int      @default(0)
+  photoUrl             String?
+  bio                  String   @db.Text
+  skills               String[] @default([])
+  technicalInterests   String[] @default([])
+  githubUrl            String?
+  linkedinUrl          String?
+  twitterUrl           String?
+  websiteUrl           String?
+  email                String?
+  projectsSummary      String?  @db.Text
+  contributionsSummary String?  @db.Text
+  isPlaceholderBio     Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model TeamMember {
+  id                   String                 @id @default(cuid())
+  slug                 String                 @unique
+  name                 String
+  email                String?
+  imageUrl             String?
+  designation          String
+  department           Department
+  roleType             String                 @default("Core Member")
+  skills               String[]               @default([])
+  bio                  String?                @db.Text
+  githubUrl            String?
+  linkedinUrl          String?
+  portfolioUrl         String?
+  joiningDate          DateTime               @default(now())
+  badgeCode            String?                @unique
+  featured             Boolean                @default(false)
+  active               Boolean                @default(true)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  operationAssignments OperationAssignment[]
+  hackathonEntries     HackathonParticipant[]
+  projectContributions ProjectContributor[]
+}
+
+model Operation {
+  id           String                @id @default(cuid())
+  slug         String                @unique
+  name         String
+  category     OperationCategory
+  status       OperationStatus       @default(PLANNED)
+  description  String                @db.Text
+  coverImage   String?
+  startDate    DateTime?
+  endDate      DateTime?
+  progress     Int                   @default(0)
+  goals        String[]              @default([])
+  documentation String?              @db.Text
+  results      String?               @db.Text
+  gallery      String[]              @default([])
+  location     String?
+  featured     Boolean               @default(false)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  assignments  OperationAssignment[]
+  galleryItems GalleryItem[]
+}
+
+model OperationAssignment {
+  id              String     @id @default(cuid())
+  operationId     String
+  teamMemberId    String
+  roleInOperation String     @default("Contributor")
+  assignedAt      DateTime   @default(now())
+  operation       Operation  @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  teamMember      TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([operationId, teamMemberId])
+}
+
+model Hackathon {
+  id               String                 @id @default(cuid())
+  slug             String                 @unique
+  eventName        String
+  organizer        String?
+  startDate        DateTime?
+  endDate          DateTime?
+  location         String?
+  teamMembersList  String[]               @default([])
+  problemStatement String?                @db.Text
+  projectDeveloped String?
+  description      String?                @db.Text
+  certificateUrl   String?
+  photos           String[]               @default([])
+  results          String?                @db.Text
+  verifiedWinner   Boolean                @default(false)
+  verificationNote String?
+  featured         Boolean                @default(false)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  participants     HackathonParticipant[]
+  achievements     Achievement[]
+  galleryItems     GalleryItem[]
+}
+
+model HackathonParticipant {
+  id           String     @id @default(cuid())
+  hackathonId  String
+  teamMemberId String
+  role         String     @default("Team Member")
+  hackathon    Hackathon  @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  teamMember   TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([hackathonId, teamMemberId])
+}
+
+model Project {
+  id               String               @id @default(cuid())
+  slug             String               @unique
+  title            String
+  tagline          String
+  overview         String               @db.Text
+  problemStatement String?              @db.Text
+  solution         String?              @db.Text
+  techStack        String[]             @default([])
+  features         String[]             @default([])
+  screenshots      String[]             @default([])
+  coverImage       String?
+  githubUrl        String?
+  liveUrl          String?
+  status           ProjectStatus        @default(IN_DEVELOPMENT)
+  category         String               @default("Software")
+  contributorsList String[]             @default([])
+  featured         Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  contributors     ProjectContributor[]
+  achievements     Achievement[]
+}
+
+model ProjectContributor {
+  id               String     @id @default(cuid())
+  projectId        String
+  teamMemberId     String
+  contributionRole String     @default("Developer")
+  project          Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  teamMember       TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, teamMemberId])
+}
+
+model Achievement {
+  id               String     @id @default(cuid())
+  title            String
+  category         String     @default("Milestone")
+  description      String     @db.Text
+  issuer           String?
+  achievedDate     DateTime?
+  imageUrl         String?
+  proofUrl         String?
+  verified         Boolean    @default(false)
+  verificationNote String?
+  hackathonId      String?
+  projectId        String?
+  hackathon        Hackathon? @relation(fields: [hackathonId], references: [id], onDelete: SetNull)
+  project          Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Application {
+  id                   String            @id @default(cuid())
+  name                 String
+  email                String
+  phone                String
+  departmentPreference Department
+  skills               String[]          @default([])
+  experience           String            @db.Text
+  portfolioUrl         String?
+  githubUrl            String?
+  resumeUrl            String?
+  motivation           String            @db.Text
+  status               ApplicationStatus @default(PENDING)
+  adminNotes           String?           @db.Text
+  reviewedById         String?
+  reviewedBy           User?             @relation("ReviewedApplications", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String    @db.Text
+  content     String    @db.Text
+  coverImage  String?
+  category    String    @default("Engineering")
+  tags        String[]  @default([])
+  authorName  String
+  authorId    String?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  readingTime Int       @default(4)
+  featured    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Announcement {
+  id        String           @id @default(cuid())
+  title     String
+  message   String           @db.Text
+  type      AnnouncementType @default(INFO)
+  linkUrl   String?
+  linkLabel String?
+  active    Boolean          @default(true)
+  pinned    Boolean          @default(false)
+  expiresAt DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model GalleryItem {
+  id          String     @id @default(cuid())
+  title       String
+  caption     String?    @db.Text
+  imageUrl    String
+  category    String     @default("Operations")
+  tags        String[]   @default([])
+  takenAt     DateTime?
+  operationId String?
+  hackathonId String?
+  operation   Operation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  hackathon   Hackathon? @relation(fields: [hackathonId], references: [id], onDelete: SetNull)
+  featured    Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model ContactMessage {
+  id           String        @id @default(cuid())
+  name         String
+  email        String
+  subject      String
+  organization String?
+  category     String        @default("General")
+  message      String        @db.Text
+  status       MessageStatus @default(UNREAD)
+  adminNotes   String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  group     String   @default("general")
+  updatedAt DateTime @updatedAt
+}

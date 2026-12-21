@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env.local
+.local-pg-data
+public/uploads/*
+!public/uploads/.gitkeep
+dist
+*.tsbuildinfo
+next-env.d.ts
