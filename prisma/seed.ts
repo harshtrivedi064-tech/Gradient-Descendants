@@ -6,14 +6,20 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding Gradient Descendants database...");
 
-  // 1. Seed Admin User
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@gradientdescendants.org";
+  // 1. Seed Admin User (syncs passwordHash when ADMIN_PASSWORD is configured)
+  const adminEmail = (
+    process.env.ADMIN_EMAIL || "admin@gradientdescendants.org"
+  )
+    .toLowerCase()
+    .trim();
   const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe!GD2026";
   const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   const adminUser = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {},
+    update: process.env.ADMIN_PASSWORD
+      ? { passwordHash, active: true }
+      : {},
     create: {
       email: adminEmail,
       name: "Gradient Descendants Command",
