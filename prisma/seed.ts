@@ -38,6 +38,7 @@ async function main() {
       name: "Harsh Trivedi",
       roleTitle: "Co-Founder",
       displayOrder: 1,
+      photoUrl: "/images/founders/harsh-trivedi.jpg",
       bio: "[Editable Placeholder] Co-Founder of Gradient Descendants. Focused on software engineering, artificial intelligence, cybersecurity, and building real-world systems. Full biography can be updated anytime via the Admin Dashboard.",
       skills: ["Software Architecture", "AI / ML", "Full-Stack Engineering", "Cybersecurity"],
       technicalInterests: ["Artificial Intelligence", "Distributed Systems", "Cyber Defense", "Hackathons"],
@@ -71,6 +72,7 @@ async function main() {
     create: {
       slug: "harsh-trivedi",
       name: "Harsh Trivedi",
+      imageUrl: "/images/founders/harsh-trivedi.jpg",
       designation: "Co-Founder & Systems Architect",
       department: Department.AI_ML,
       roleType: "Co-Founder",

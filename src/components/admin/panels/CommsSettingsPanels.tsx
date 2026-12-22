@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ExternalLink, Save, Trash2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, Save, Trash2, UserPlus, XCircle } from "lucide-react";
 import {
   APPLICATION_STATUS_LABELS,
   DEPARTMENT_LABELS,
@@ -12,6 +12,8 @@ import {
 export function ApplicationsAdminPanel({ onNotify }: { onNotify: (msg: string) => void }) {
   const [apps, setApps] = useState<Array<Record<string, unknown>>>([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [designations, setDesignations] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = async () => {
     const res = await fetch("/api/applications");
@@ -23,14 +25,36 @@ export function ApplicationsAdminPanel({ onNotify }: { onNotify: (msg: string) =
   }, []);
 
   const updateStatus = async (id: string, status: string, adminNotes?: string) => {
-    const res = await fetch(`/api/applications/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, adminNotes }),
-    });
-    if (res.ok) {
-      onNotify(`Application updated to ${status}`);
-      load();
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/applications/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status,
+          adminNotes,
+          designation: designations[id] || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (status === "APPROVED" && data.addedTeamMember) {
+          onNotify(
+            `Accepted! ${data.addedTeamMember.name} was added to the Team Directory.`
+          );
+        } else if (status === "APPROVED") {
+          onNotify("Application approved (member already in Team Directory).");
+        } else if (status === "REJECTED") {
+          onNotify("Application rejected.");
+        } else {
+          onNotify(`Application updated to ${status}`);
+        }
+        load();
+      } else {
+        onNotify(data.error || "Failed to update application");
+      }
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -49,9 +73,14 @@ export function ApplicationsAdminPanel({ onNotify }: { onNotify: (msg: string) =
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold">
-          Recruitment Applications ({apps.length})
-        </h2>
+        <div>
+          <h2 className="font-display text-2xl font-bold">
+            Recruitment Applications ({apps.length})
+          </h2>
+          <p className="text-xs text-muted mt-0.5">
+            Clicking <strong>Accept &amp; Add to Team</strong> approves the candidate and automatically creates their profile in Our Team.
+          </p>
+        </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -72,97 +101,162 @@ export function ApplicationsAdminPanel({ onNotify }: { onNotify: (msg: string) =
         </div>
       ) : (
         <div className="space-y-4">
-          {visible.map((app) => (
-            <div
-              key={String(app.id)}
-              className="glass-card rounded-2xl p-5 space-y-3"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-display text-lg font-bold">
-                    {String(app.name)}
-                  </h3>
-                  <p className="text-xs text-cyan-300">
-                    {String(app.email)} • {String(app.phone)} •{" "}
-                    {DEPARTMENT_LABELS[String(app.departmentPreference)]}
+          {visible.map((app) => {
+            const id = String(app.id);
+            const status = String(app.status);
+            const isApproved = status === "APPROVED";
+            const isRejected = status === "REJECTED";
+            return (
+              <div
+                key={id}
+                className="glass-card rounded-2xl p-5 space-y-3"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-lg font-bold">
+                        {String(app.name)}
+                      </h3>
+                      {isApproved && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                          <CheckCircle2 className="h-3 w-3" /> Accepted • In Team
+                        </span>
+                      )}
+                      {isRejected && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-[10px] text-rose-300">
+                          <XCircle className="h-3 w-3" /> Rejected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-cyan-300">
+                      {String(app.email)} • {String(app.phone)} •{" "}
+                      {DEPARTMENT_LABELS[String(app.departmentPreference)]}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isApproved && (
+                      <button
+                        type="button"
+                        disabled={busyId === id}
+                        onClick={() => updateStatus(id, "APPROVED")}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/35 disabled:opacity-50"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        Accept &amp; Add to Team
+                      </button>
+                    )}
+
+                    {!isRejected && (
+                      <button
+                        type="button"
+                        disabled={busyId === id}
+                        onClick={() => updateStatus(id, "REJECTED")}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Reject
+                      </button>
+                    )}
+
+                    <select
+                      value={status}
+                      disabled={busyId === id}
+                      onChange={(e) => updateStatus(id, e.target.value)}
+                      className="rounded-lg border border-violet-500/40 bg-obsidian px-2.5 py-1.5 text-xs font-mono"
+                    >
+                      {Object.entries(APPLICATION_STATUS_LABELS).map(([k, l]) => (
+                        <option key={k} value={k}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => remove(id)}
+                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300"
+                      title="Delete Application"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {!isApproved && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-mono text-[10px] uppercase text-muted shrink-0">
+                      Team Designation (Optional):
+                    </span>
+                    <input
+                      value={designations[id] || ""}
+                      onChange={(e) =>
+                        setDesignations((prev) => ({
+                          ...prev,
+                          [id]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Default: ${
+                        DEPARTMENT_LABELS[String(app.departmentPreference)] || "Core"
+                      } Contributor`}
+                      className="w-full max-w-xs rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs outline-none focus:border-violet-500"
+                    />
+                  </div>
+                )}
+
+                <div className="text-xs text-muted space-y-1">
+                  <p>
+                    <strong className="text-white">Skills:</strong>{" "}
+                    {Array.isArray(app.skills) ? app.skills.join(", ") : ""}
+                  </p>
+                  <p>
+                    <strong className="text-white">Experience:</strong>{" "}
+                    {String(app.experience)}
+                  </p>
+                  <p>
+                    <strong className="text-white">Motivation:</strong>{" "}
+                    {String(app.motivation)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={String(app.status)}
-                    onChange={(e) =>
-                      updateStatus(String(app.id), e.target.value)
-                    }
-                    className="rounded-lg border border-violet-500/40 bg-obsidian px-2.5 py-1.5 text-xs font-mono"
-                  >
-                    {Object.entries(APPLICATION_STATUS_LABELS).map(([k, l]) => (
-                      <option key={k} value={k}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => remove(String(app.id))}
-                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+
+                <div className="flex flex-wrap gap-3 text-xs font-mono pt-2 border-t border-white/10">
+                  {Boolean(app.githubUrl) && (
+                    <a
+                      href={String(app.githubUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-cyan-300 hover:underline inline-flex items-center gap-1"
+                    >
+                      GitHub <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {Boolean(app.portfolioUrl) && (
+                    <a
+                      href={String(app.portfolioUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-violet-300 hover:underline inline-flex items-center gap-1"
+                    >
+                      Portfolio <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {Boolean(app.resumeUrl) && (
+                    <a
+                      href={String(app.resumeUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-300 hover:underline inline-flex items-center gap-1"
+                    >
+                      Resume PDF <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  <span className="text-muted ml-auto">
+                    Applied {formatDate(String(app.createdAt))}
+                  </span>
                 </div>
               </div>
-
-              <div className="text-xs text-muted space-y-1">
-                <p>
-                  <strong className="text-white">Skills:</strong>{" "}
-                  {Array.isArray(app.skills) ? app.skills.join(", ") : ""}
-                </p>
-                <p>
-                  <strong className="text-white">Experience:</strong>{" "}
-                  {String(app.experience)}
-                </p>
-                <p>
-                  <strong className="text-white">Motivation:</strong>{" "}
-                  {String(app.motivation)}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-3 text-xs font-mono pt-2 border-t border-white/10">
-                {Boolean(app.githubUrl) && (
-                  <a
-                    href={String(app.githubUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-cyan-300 hover:underline inline-flex items-center gap-1"
-                  >
-                    GitHub <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                {Boolean(app.portfolioUrl) && (
-                  <a
-                    href={String(app.portfolioUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-violet-300 hover:underline inline-flex items-center gap-1"
-                  >
-                    Portfolio <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                {Boolean(app.resumeUrl) && (
-                  <a
-                    href={String(app.resumeUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-emerald-300 hover:underline inline-flex items-center gap-1"
-                  >
-                    Resume PDF <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                <span className="text-muted ml-auto">
-                  Applied {formatDate(String(app.createdAt))}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

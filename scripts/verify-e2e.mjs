@@ -182,6 +182,31 @@ async function main() {
     });
     assert.equal(appRes.status, 201);
     const appJson = await appRes.json();
+
+    // Test approving application -> automatically adds member to Team Directory
+    const approveRes = await fetch(
+      `${BASE_URL}/api/applications/${appJson.application.id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        body: JSON.stringify({
+          status: "APPROVED",
+          designation: "ML Research Engineer",
+        }),
+      }
+    );
+    assert.equal(approveRes.status, 200);
+    const approveJson = await approveRes.json();
+    assert.ok(approveJson.addedTeamMember, "Approving application must auto-create TeamMember");
+    assert.equal(approveJson.addedTeamMember.name, "Verification Applicant");
+    await fetch(`${BASE_URL}/api/team/${approveJson.addedTeamMember.id}`, {
+      method: "DELETE",
+      headers: { Cookie: cookieHeader },
+    });
+
     await fetch(`${BASE_URL}/api/applications/${appJson.application.id}`, {
       method: "DELETE",
       headers: { Cookie: cookieHeader },

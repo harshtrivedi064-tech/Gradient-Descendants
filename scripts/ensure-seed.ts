@@ -35,6 +35,16 @@ async function ensureSeed() {
         },
       });
     }
+
+    // Ensure Harsh Trivedi's default photo is populated if unset
+    await prisma.founder.updateMany({
+      where: { slug: "harsh-trivedi", photoUrl: null },
+      data: { photoUrl: "/images/founders/harsh-trivedi.jpg" },
+    });
+    await prisma.teamMember.updateMany({
+      where: { slug: "harsh-trivedi", imageUrl: null },
+      data: { imageUrl: "/images/founders/harsh-trivedi.jpg" },
+    });
   } catch (err) {
     console.error("Startup seed check warning:", err);
   } finally {

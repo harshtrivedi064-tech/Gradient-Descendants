@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { applicationUpdateSchema } from "@/lib/validators";
+import { DEPARTMENT_LABELS, slugify } from "@/lib/utils";
 
 export async function PUT(
   req: NextRequest,
@@ -29,10 +30,66 @@ export async function PUT(
         reviewedById: auth.session.userId,
       },
     });
-    return NextResponse.json({ application });
+
+    let addedTeamMember = null;
+
+    if (parsed.data.status === "APPROVED") {
+      // Avoid duplicates if already added to team with this email
+      const existingMember = application.email
+        ? await prisma.teamMember.findFirst({
+            where: {
+              email: { equals: application.email, mode: "insensitive" },
+            },
+          })
+        : null;
+
+      if (!existingMember) {
+        const baseSlug = slugify(application.name) || "member";
+        const slugTaken = await prisma.teamMember.findUnique({
+          where: { slug: baseSlug },
+        });
+        const slug = slugTaken
+          ? `${baseSlug}-${Date.now().toString(36).slice(-4)}`
+          : baseSlug;
+
+        const memberCount = await prisma.teamMember.count();
+        const badgeCode = `GD-${String(memberCount + 1).padStart(3, "0")}`;
+        const deptLabel =
+          DEPARTMENT_LABELS[application.departmentPreference] || "Engineering";
+        const designation =
+          parsed.data.designation?.trim() || `${deptLabel} Contributor`;
+
+        addedTeamMember = await prisma.teamMember.create({
+          data: {
+            slug,
+            name: application.name,
+            email: application.email,
+            designation,
+            department: application.departmentPreference,
+            roleType: "Core Member",
+            skills: application.skills,
+            bio: application.experience,
+            githubUrl: application.githubUrl,
+            portfolioUrl: application.portfolioUrl,
+            badgeCode,
+            active: true,
+          },
+        });
+      } else if (!existingMember.active) {
+        addedTeamMember = await prisma.teamMember.update({
+          where: { id: existingMember.id },
+          data: { active: true },
+        });
+      }
+    }
+
+    return NextResponse.json({ application, addedTeamMember });
   } catch (error) {
     console.error("Update application error:", error);
-    return NextResponse.json({ error: "Failed to update application" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update application" },
+      { status: 500 }
+    );
   }
 }
 

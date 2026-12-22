@@ -71,9 +71,21 @@ export function FoundersAdminPanel({ onNotify }: { onNotify: (msg: string) => vo
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...editing,
+        name: editing.name,
+        roleTitle: editing.roleTitle,
+        displayOrder: editing.displayOrder,
+        photoUrl: editing.photoUrl || null,
+        bio: editing.bio,
         skills: parseCsvOrArray(skillsText),
         technicalInterests: parseCsvOrArray(interestsText),
+        githubUrl: editing.githubUrl || null,
+        linkedinUrl: editing.linkedinUrl || null,
+        twitterUrl: editing.twitterUrl || null,
+        websiteUrl: editing.websiteUrl || null,
+        email: editing.email || null,
+        projectsSummary: editing.projectsSummary || null,
+        contributionsSummary: editing.contributionsSummary || null,
+        isPlaceholderBio: editing.isPlaceholderBio,
       }),
     });
     if (res.ok) {
@@ -86,6 +98,19 @@ export function FoundersAdminPanel({ onNotify }: { onNotify: (msg: string) => vo
     }
   };
 
+  const autoSavePhoto = async (url: string) => {
+    if (!editing) return;
+    const res = await fetch(`/api/founders/${editing.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoUrl: url || null }),
+    });
+    if (res.ok) {
+      onNotify("Founder photo uploaded & saved!");
+      load();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h2 className="font-display text-2xl font-bold">Founder Profiles</h2>
@@ -93,10 +118,29 @@ export function FoundersAdminPanel({ onNotify }: { onNotify: (msg: string) => vo
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {founders.map((f) => (
           <div key={f.id} className="glass-card rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-lg font-bold">{f.name}</h3>
-                <p className="text-xs text-cyan-300">{f.roleTitle}</p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-xl overflow-hidden border border-violet-500/40 bg-violet-500/15 flex items-center justify-center shrink-0">
+                  {f.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={f.photoUrl}
+                      alt={f.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-display text-sm font-bold gradient-text">
+                      {f.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-bold">{f.name}</h3>
+                  <p className="text-xs text-cyan-300">{f.roleTitle}</p>
+                </div>
               </div>
               <button
                 type="button"
@@ -167,6 +211,7 @@ export function FoundersAdminPanel({ onNotify }: { onNotify: (msg: string) => vo
             label="Founder Photograph"
             value={editing.photoUrl || ""}
             onChange={(url) => setEditing({ ...editing, photoUrl: url })}
+            onUploaded={autoSavePhoto}
             folder="founders"
           />
 

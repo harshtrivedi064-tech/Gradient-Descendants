@@ -10,8 +10,9 @@ const optionalUrl = z
     (val) =>
       val === null ||
       val.startsWith("/") ||
+      val.startsWith("data:image/") ||
       /^https?:\/\/.+/i.test(val),
-    { message: "Must be a valid http(s) URL or local asset path" }
+    { message: "Must be a valid http(s) URL, image data URL, or local asset path" }
   );
 
 export const loginSchema = z.object({
@@ -176,6 +177,7 @@ export const applicationUpdateSchema = z.object({
     "REJECTED",
   ]),
   adminNotes: z.string().max(3000).optional().nullable(),
+  designation: z.string().max(120).optional().nullable(),
 });
 
 export const blogPostSchema = z.object({
