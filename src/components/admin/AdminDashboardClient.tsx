@@ -9,6 +9,7 @@ import {
   FolderGit2,
   Image as ImageIcon,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -38,6 +39,7 @@ import {
   MessagesAdminPanel,
   SettingsAdminPanel,
 } from "@/components/admin/panels/CommsSettingsPanels";
+import { UsersAdminPanel } from "@/components/admin/panels/UsersAdminPanel";
 
 const TABS = [
   { id: "overview", label: "Analytics", icon: LayoutDashboard },
@@ -51,6 +53,7 @@ const TABS = [
   { id: "blog", label: "Blog & Notices", icon: BookOpen },
   { id: "gallery", label: "Gallery", icon: ImageIcon },
   { id: "messages", label: "Messages", icon: Inbox },
+  { id: "users", label: "Admin Accounts", icon: KeyRound },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -249,6 +252,13 @@ export function AdminDashboardClient({
           {tab === "blog" && <BlogAdminPanel onNotify={notify} />}
           {tab === "gallery" && <GalleryAdminPanel onNotify={notify} />}
           {tab === "messages" && <MessagesAdminPanel onNotify={notify} />}
+          {tab === "users" && (
+            <UsersAdminPanel
+              currentUserId={currentUser.userId}
+              currentUserRole={currentUser.role}
+              onNotify={notify}
+            />
+          )}
           {tab === "settings" && <SettingsAdminPanel onNotify={notify} />}
         </section>
       </div>

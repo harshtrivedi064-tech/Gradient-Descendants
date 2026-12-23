@@ -20,6 +20,20 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
+export const adminUserCreateSchema = z.object({
+  name: z.string().min(2, "Name is required").max(120),
+  email: z.string().email("Valid email address is required"),
+  password: z.string().min(6, "Password must be at least 6 characters").max(128),
+  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR"]).default("ADMIN"),
+});
+
+export const adminUserUpdateSchema = z.object({
+  name: z.string().min(2).max(120).optional(),
+  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR"]).optional(),
+  active: z.boolean().optional(),
+  password: z.string().min(6, "Password must be at least 6 characters").max(128).optional(),
+});
+
 export const founderSchema = z.object({
   name: z.string().min(2).max(120),
   roleTitle: z.string().min(2).max(120).default("Co-Founder"),

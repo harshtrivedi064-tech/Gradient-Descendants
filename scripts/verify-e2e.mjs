@@ -164,7 +164,40 @@ async function main() {
       { method: "DELETE", headers: { Cookie: cookieHeader } }
     );
     assert.equal(delTeamRes.status, 200, "Admin delete team member should return 200");
-    console.log("   PASS Admin Auth + Team CRUD");
+
+    // Test creating, logging in as, and deleting a second admin user
+    const createAdmin2Res = await fetch(`${BASE_URL}/api/admin/users`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+      body: JSON.stringify({
+        name: "Ayush Saxena",
+        email: "ayush-verify@gradientdescendants.org",
+        password: "VerifyPass2026!",
+        role: "CO_FOUNDER",
+      }),
+    });
+    assert.equal(createAdmin2Res.status, 201, "Create second admin should return 201");
+    const admin2Json = await createAdmin2Res.json();
+
+    const login2Res = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "ayush-verify@gradientdescendants.org",
+        password: "VerifyPass2026!",
+      }),
+    });
+    assert.equal(login2Res.status, 200, "Second admin should log in cleanly");
+
+    const delAdmin2Res = await fetch(
+      `${BASE_URL}/api/admin/users/${admin2Json.user.id}`,
+      { method: "DELETE", headers: { Cookie: cookieHeader } }
+    );
+    assert.equal(delAdmin2Res.status, 200, "Delete second admin should return 200");
+    console.log("   PASS Admin Auth + Team CRUD + Multi-Admin CRUD");
 
     console.log("8. Verifying public Application, Contact, and Newsletter forms...");
     const appRes = await fetch(`${BASE_URL}/api/applications`, {

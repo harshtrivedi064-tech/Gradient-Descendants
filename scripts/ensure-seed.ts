@@ -36,6 +36,24 @@ async function ensureSeed() {
       });
     }
 
+    // Optional second admin synced via ADMIN_2_EMAIL and ADMIN_2_PASSWORD env vars
+    const envEmail2 = process.env.ADMIN_2_EMAIL?.toLowerCase().trim();
+    const envPass2 = process.env.ADMIN_2_PASSWORD;
+    if (envEmail2 && envPass2) {
+      const passwordHash2 = await bcrypt.hash(envPass2, 12);
+      await prisma.user.upsert({
+        where: { email: envEmail2 },
+        update: { passwordHash: passwordHash2, active: true },
+        create: {
+          email: envEmail2,
+          name: process.env.ADMIN_2_NAME || "Co-Founder Admin",
+          passwordHash: passwordHash2,
+          role: UserRole.CO_FOUNDER,
+          active: true,
+        },
+      });
+    }
+
     // Ensure Harsh Trivedi's default photo is populated if unset
     await prisma.founder.updateMany({
       where: { slug: "harsh-trivedi", photoUrl: null },
