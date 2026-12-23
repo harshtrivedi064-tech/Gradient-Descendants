@@ -11,6 +11,7 @@ enum UserRole {
   CO_FOUNDER
   ADMIN
   EDITOR
+  MEMBER
 }
 
 enum Department {
@@ -77,6 +78,8 @@ model User {
   passwordHash String
   role         UserRole      @default(ADMIN)
   avatarUrl    String?
+  teamMemberId String?       @unique
+  teamMember   TeamMember?   @relation(fields: [teamMemberId], references: [id], onDelete: SetNull)
   active       Boolean       @default(true)
   lastLoginAt  DateTime?
   createdAt    DateTime      @default(now())
@@ -130,6 +133,7 @@ model TeamMember {
   operationAssignments OperationAssignment[]
   hackathonEntries     HackathonParticipant[]
   projectContributions ProjectContributor[]
+  userAccount          User?
 }
 
 model Operation {

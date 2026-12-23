@@ -24,14 +24,35 @@ export const adminUserCreateSchema = z.object({
   name: z.string().min(2, "Name is required").max(120),
   email: z.string().email("Valid email address is required"),
   password: z.string().min(6, "Password must be at least 6 characters").max(128),
-  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR"]).default("ADMIN"),
+  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR", "MEMBER"]).default("MEMBER"),
+  teamMemberId: z.string().optional().nullable(),
 });
 
 export const adminUserUpdateSchema = z.object({
   name: z.string().min(2).max(120).optional(),
-  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR"]).optional(),
+  role: z.enum(["CO_FOUNDER", "ADMIN", "EDITOR", "MEMBER"]).optional(),
   active: z.boolean().optional(),
+  teamMemberId: z.string().optional().nullable(),
   password: z.string().min(6, "Password must be at least 6 characters").max(128).optional(),
+});
+
+export const memberSelfProfileSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters").max(120),
+  imageUrl: optionalUrl,
+  bio: z.string().max(4000).optional().nullable(),
+  skills: z.array(z.string()).default([]),
+  githubUrl: optionalUrl,
+  linkedinUrl: optionalUrl,
+  portfolioUrl: optionalUrl,
+  newPassword: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((v) => (v === "" ? null : v ?? null))
+    .refine((v) => v === null || v.length >= 6, {
+      message: "New password must be at least 6 characters",
+    }),
 });
 
 export const founderSchema = z.object({

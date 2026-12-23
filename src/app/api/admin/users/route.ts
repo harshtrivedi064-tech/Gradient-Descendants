@@ -14,6 +14,10 @@ export async function GET() {
       email: true,
       role: true,
       active: true,
+      teamMemberId: true,
+      teamMember: {
+        select: { id: true, name: true, badgeCode: true, designation: true },
+      },
       lastLoginAt: true,
       createdAt: true,
     },
@@ -63,6 +67,7 @@ export async function POST(req: NextRequest) {
         email,
         passwordHash,
         role: parsed.data.role,
+        teamMemberId: parsed.data.teamMemberId || null,
         active: true,
       },
       select: {
@@ -71,6 +76,10 @@ export async function POST(req: NextRequest) {
         email: true,
         role: true,
         active: true,
+        teamMemberId: true,
+        teamMember: {
+          select: { id: true, name: true, badgeCode: true, designation: true },
+        },
         lastLoginAt: true,
         createdAt: true,
       },
@@ -80,7 +89,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Create admin user error:", error);
     return NextResponse.json(
-      { error: "Failed to create admin user" },
+      { error: "Failed to create account" },
       { status: 500 }
     );
   }

@@ -10,7 +10,7 @@ export interface SessionPayload {
   userId: string;
   email: string;
   name: string;
-  role: "CO_FOUNDER" | "ADMIN" | "EDITOR";
+  role: "CO_FOUNDER" | "ADMIN" | "EDITOR" | "MEMBER";
 }
 
 function getSecretKey(): Uint8Array {

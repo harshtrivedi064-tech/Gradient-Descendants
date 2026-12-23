@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Edit2, Plus, Save, Trash2, X } from "lucide-react";
+import { Edit2, KeyRound, Plus, Save, Trash2, X } from "lucide-react";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { DEPARTMENT_LABELS, parseCsvOrArray } from "@/lib/utils";
 
@@ -281,6 +281,8 @@ export function TeamAdminPanel({ onNotify }: { onNotify: (msg: string) => void }
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [loginTarget, setLoginTarget] = useState<TeamMember | null>(null);
+  const [loginCreds, setLoginCreds] = useState({ email: "", password: "" });
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -375,6 +377,30 @@ export function TeamAdminPanel({ onNotify }: { onNotify: (msg: string) => void }
     if (res.ok) {
       onNotify("Member removed");
       load();
+    }
+  };
+
+  const issueMemberLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginTarget) return;
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: loginTarget.name,
+        email: loginCreds.email,
+        password: loginCreds.password,
+        role: "MEMBER",
+        teamMemberId: loginTarget.id,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      onNotify(`Member portal login created for ${data.user.email}`);
+      setLoginTarget(null);
+      setLoginCreds({ email: "", password: "" });
+    } else {
+      onNotify(data.error || "Failed to create member login");
     }
   };
 
@@ -521,6 +547,17 @@ export function TeamAdminPanel({ onNotify }: { onNotify: (msg: string) => void }
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={() => {
+                  setLoginTarget(m);
+                  setLoginCreds({ email: m.email || "", password: "" });
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-mono text-cyan-200 hover:bg-cyan-400/20"
+                title="Create Member Portal Login"
+              >
+                <KeyRound className="h-3 w-3" /> Login
+              </button>
+              <button
+                type="button"
                 onClick={() => startEdit(m)}
                 className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs hover:border-violet-400"
               >
@@ -537,6 +574,54 @@ export function TeamAdminPanel({ onNotify }: { onNotify: (msg: string) => void }
           </div>
         ))}
       </div>
+
+      {loginTarget && (
+        <form
+          onSubmit={issueMemberLogin}
+          className="glass-panel rounded-2xl p-5 space-y-3 border border-cyan-400/40 text-xs"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold">
+              Issue Member Portal Login for {loginTarget.name}
+            </h3>
+            <button type="button" onClick={() => setLoginTarget(null)}>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="text-muted">
+            Creates a restricted <strong>MEMBER</strong> account that can only edit {loginTarget.name}&apos;s profile picture, bio, skills &amp; QR Digital ID.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              required
+              type="email"
+              value={loginCreds.email}
+              onChange={(e) =>
+                setLoginCreds({ ...loginCreds, email: e.target.value })
+              }
+              placeholder="Member Login Email *"
+              className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 outline-none"
+            />
+            <input
+              required
+              type="password"
+              minLength={6}
+              value={loginCreds.password}
+              onChange={(e) =>
+                setLoginCreds({ ...loginCreds, password: e.target.value })
+              }
+              placeholder="Initial Password (min 6 chars) *"
+              className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 px-5 py-2 font-bold text-white"
+          >
+            <KeyRound className="h-3.5 w-3.5" /> Create Member Login
+          </button>
+        </form>
+      )}
     </div>
   );
 }

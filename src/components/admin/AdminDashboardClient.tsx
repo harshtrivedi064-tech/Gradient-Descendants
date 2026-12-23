@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   UserCheck,
+  UserCircle2,
   Users,
   UserPlus,
   Zap,
@@ -40,32 +41,42 @@ import {
   SettingsAdminPanel,
 } from "@/components/admin/panels/CommsSettingsPanels";
 import { UsersAdminPanel } from "@/components/admin/panels/UsersAdminPanel";
+import { MemberProfilePanel } from "@/components/admin/panels/MemberProfilePanel";
 
-const TABS = [
-  { id: "overview", label: "Analytics", icon: LayoutDashboard },
-  { id: "founders", label: "Founders", icon: UserCheck },
-  { id: "team", label: "Team Members", icon: Users },
-  { id: "operations", label: "Operations", icon: Activity },
-  { id: "hackathons", label: "Hackathons", icon: Zap },
-  { id: "projects", label: "Projects", icon: FolderGit2 },
-  { id: "achievements", label: "Achievements", icon: Award },
-  { id: "applications", label: "Applications", icon: UserPlus },
-  { id: "blog", label: "Blog & Notices", icon: BookOpen },
-  { id: "gallery", label: "Gallery", icon: ImageIcon },
-  { id: "messages", label: "Messages", icon: Inbox },
-  { id: "users", label: "Admin Accounts", icon: KeyRound },
-  { id: "settings", label: "Settings", icon: Settings },
+const ALL_TABS = [
+  { id: "profile", label: "My Profile & QR ID", icon: UserCircle2, roles: ["CO_FOUNDER", "ADMIN", "EDITOR", "MEMBER"] },
+  { id: "overview", label: "Analytics", icon: LayoutDashboard, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "founders", label: "Founders", icon: UserCheck, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "team", label: "Team Members", icon: Users, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "operations", label: "Operations", icon: Activity, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "hackathons", label: "Hackathons", icon: Zap, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "projects", label: "Projects", icon: FolderGit2, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "achievements", label: "Achievements", icon: Award, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "applications", label: "Applications", icon: UserPlus, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "blog", label: "Blog & Notices", icon: BookOpen, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "gallery", label: "Gallery", icon: ImageIcon, roles: ["CO_FOUNDER", "ADMIN", "EDITOR"] },
+  { id: "messages", label: "Messages", icon: Inbox, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "users", label: "Accounts", icon: KeyRound, roles: ["CO_FOUNDER", "ADMIN"] },
+  { id: "settings", label: "Settings", icon: Settings, roles: ["CO_FOUNDER", "ADMIN"] },
 ];
 
 export function AdminDashboardClient({
   currentUser,
-  initialTab = "overview",
+  initialTab,
 }: {
   currentUser: SessionPayload;
   initialTab?: string;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState(initialTab);
+  const visibleTabs = ALL_TABS.filter((t) => t.roles.includes(currentUser.role));
+  const defaultTab =
+    currentUser.role === "MEMBER"
+      ? "profile"
+      : initialTab && visibleTabs.some((t) => t.id === initialTab)
+      ? initialTab
+      : "overview";
+
+  const [tab, setTab] = useState(defaultTab);
   const [toast, setToast] = useState("");
   const [overview, setOverview] = useState<{
     counts: Record<string, number>;
@@ -79,18 +90,22 @@ export function AdminDashboardClient({
   };
 
   useEffect(() => {
-    if (tab !== "overview") return;
+    if (tab !== "overview" || currentUser.role === "MEMBER") return;
     fetch("/api/admin/overview")
-      .then((r) => r.json())
-      .then((d) => setOverview(d))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setOverview(d);
+      })
       .catch(() => {});
-  }, [tab]);
+  }, [tab, currentUser.role]);
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
   };
+
+  const isMember = currentUser.role === "MEMBER";
 
   return (
     <main className="min-h-screen pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-[1440px] mx-auto">
@@ -108,7 +123,9 @@ export function AdminDashboardClient({
           </div>
           <div>
             <h1 className="font-display text-xl font-extrabold gradient-text">
-              Gradient Descendants Command Console
+              {isMember
+                ? "Gradient Descendants Member Portal"
+                : "Gradient Descendants Command Console"}
             </h1>
             <p className="font-mono text-[11px] text-muted">
               Signed in as {currentUser.name} ({currentUser.role})
@@ -128,7 +145,7 @@ export function AdminDashboardClient({
         {/* Sidebar Tabs */}
         <aside className="lg:col-span-3">
           <div className="glass-panel rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
-            {TABS.map((t) => {
+            {visibleTabs.map((t) => {
               const Icon = t.icon;
               const active = tab === t.id;
               return (
@@ -152,7 +169,9 @@ export function AdminDashboardClient({
 
         {/* Active Module Workspace */}
         <section className="lg:col-span-9 glass-panel rounded-3xl p-5 sm:p-8 min-h-[540px]">
-          {tab === "overview" && (
+          {tab === "profile" && <MemberProfilePanel onNotify={notify} />}
+
+          {!isMember && tab === "overview" && (
             <div className="space-y-8">
               <h2 className="font-display text-2xl font-bold">
                 Live Organization Analytics
@@ -238,28 +257,42 @@ export function AdminDashboardClient({
             </div>
           )}
 
-          {tab === "founders" && <FoundersAdminPanel onNotify={notify} />}
-          {tab === "team" && <TeamAdminPanel onNotify={notify} />}
-          {tab === "operations" && <OperationsAdminPanel onNotify={notify} />}
-          {tab === "hackathons" && <HackathonsAdminPanel onNotify={notify} />}
-          {tab === "projects" && <ProjectsAdminPanel onNotify={notify} />}
-          {tab === "achievements" && (
+          {!isMember && tab === "founders" && (
+            <FoundersAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "team" && <TeamAdminPanel onNotify={notify} />}
+          {!isMember && tab === "operations" && (
+            <OperationsAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "hackathons" && (
+            <HackathonsAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "projects" && (
+            <ProjectsAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "achievements" && (
             <AchievementsAdminPanel onNotify={notify} />
           )}
-          {tab === "applications" && (
+          {!isMember && tab === "applications" && (
             <ApplicationsAdminPanel onNotify={notify} />
           )}
-          {tab === "blog" && <BlogAdminPanel onNotify={notify} />}
-          {tab === "gallery" && <GalleryAdminPanel onNotify={notify} />}
-          {tab === "messages" && <MessagesAdminPanel onNotify={notify} />}
-          {tab === "users" && (
+          {!isMember && tab === "blog" && <BlogAdminPanel onNotify={notify} />}
+          {!isMember && tab === "gallery" && (
+            <GalleryAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "messages" && (
+            <MessagesAdminPanel onNotify={notify} />
+          )}
+          {!isMember && tab === "users" && (
             <UsersAdminPanel
               currentUserId={currentUser.userId}
               currentUserRole={currentUser.role}
               onNotify={notify}
             />
           )}
-          {tab === "settings" && <SettingsAdminPanel onNotify={notify} />}
+          {!isMember && tab === "settings" && (
+            <SettingsAdminPanel onNotify={notify} />
+          )}
         </section>
       </div>
     </main>

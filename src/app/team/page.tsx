@@ -3,17 +3,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  BadgeCheck,
   Calendar,
-  ExternalLink,
-  Github,
-  Linkedin,
   QrCode,
   Search,
   Users,
   X,
 } from "lucide-react";
 import { PageShell } from "@/components/layout/PageShell";
+import { DigitalIdCard } from "@/components/team/DigitalIdCard";
 import { DEPARTMENT_LABELS, formatDate } from "@/lib/utils";
 import Link from "next/link";
 
@@ -258,7 +255,7 @@ export default function TeamPage() {
         </div>
       )}
 
-      {/* Digital Team Identity Card Modal */}
+      {/* Digital Team Identity Card Modal with Scannable QR */}
       <AnimatePresence>
         {selectedIdCard && (
           <motion.div
@@ -266,121 +263,24 @@ export default function TeamPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedIdCard(null)}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md rounded-3xl border border-violet-500/50 bg-gradient-to-br from-[#0b0f26] via-[#090d1f] to-[#0f172a] p-6 sm:p-7 shadow-[0_0_60px_rgba(139,92,246,0.45)] text-white"
+              className="relative w-full max-w-xl"
             >
               <button
                 type="button"
                 onClick={() => setSelectedIdCard(null)}
-                className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                aria-label="Close ID Card"
+                className="absolute -top-3 -right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-obsidian text-slate-300 hover:text-white shadow-xl"
               >
                 <X className="h-4 w-4" />
               </button>
-
-              <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
-                <div>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-400">
-                    GRADIENT DESCENDANTS • DIGITAL ID
-                  </span>
-                  <p className="font-mono text-xs text-violet-300 mt-0.5">
-                    ID: {selectedIdCard.badgeCode || "GD-MEMBER"}
-                  </p>
-                </div>
-                <BadgeCheck className="h-6 w-6 text-cyan-400" />
-              </div>
-
-              <div className="flex items-center gap-4 mb-5">
-                <div className="h-20 w-20 rounded-2xl overflow-hidden border-2 border-cyan-400/50 bg-violet-500/20 flex items-center justify-center shrink-0">
-                  {selectedIdCard.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={selectedIdCard.imageUrl}
-                      alt={selectedIdCard.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="font-display text-2xl font-bold">
-                      {selectedIdCard.name
-                        .split(" ")
-                        .map((p) => p[0])
-                        .join("")}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl font-bold">
-                    {selectedIdCard.name}
-                  </h3>
-                  <p className="text-sm text-cyan-300">
-                    {selectedIdCard.designation}
-                  </p>
-                  <p className="font-mono text-[11px] text-slate-400 mt-1">
-                    {DEPARTMENT_LABELS[selectedIdCard.department]} •{" "}
-                    {selectedIdCard.roleType}
-                  </p>
-                </div>
-              </div>
-
-              {selectedIdCard.bio && (
-                <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                  {selectedIdCard.bio}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-1.5 mb-5">
-                {selectedIdCard.skills.map((s) => (
-                  <span
-                    key={s}
-                    className="rounded-md border border-violet-500/35 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[10px] text-violet-200"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                <div className="flex items-center gap-2.5">
-                  {selectedIdCard.githubUrl && (
-                    <a
-                      href={selectedIdCard.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-white/15 bg-white/5 p-2 hover:border-violet-400"
-                    >
-                      <Github className="h-4 w-4" />
-                    </a>
-                  )}
-                  {selectedIdCard.linkedinUrl && (
-                    <a
-                      href={selectedIdCard.linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-white/15 bg-white/5 p-2 hover:border-cyan-400"
-                    >
-                      <Linkedin className="h-4 w-4" />
-                    </a>
-                  )}
-                  {selectedIdCard.portfolioUrl && (
-                    <a
-                      href={selectedIdCard.portfolioUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-white/15 bg-white/5 p-2 hover:border-cyan-400"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
-                <span className="font-mono text-[10px] text-slate-400">
-                  Active since {formatDate(selectedIdCard.joiningDate)}
-                </span>
-              </div>
+              <DigitalIdCard member={selectedIdCard} />
             </motion.div>
           </motion.div>
         )}

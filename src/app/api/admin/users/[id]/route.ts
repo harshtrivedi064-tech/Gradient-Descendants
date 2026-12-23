@@ -40,14 +40,18 @@ export async function PUT(
 
     const updateData: {
       name?: string;
-      role?: "CO_FOUNDER" | "ADMIN" | "EDITOR";
+      role?: "CO_FOUNDER" | "ADMIN" | "EDITOR" | "MEMBER";
       active?: boolean;
+      teamMemberId?: string | null;
       passwordHash?: string;
     } = {};
 
     if (parsed.data.name !== undefined) updateData.name = parsed.data.name.trim();
     if (parsed.data.role !== undefined) updateData.role = parsed.data.role;
     if (parsed.data.active !== undefined) updateData.active = parsed.data.active;
+    if (parsed.data.teamMemberId !== undefined) {
+      updateData.teamMemberId = parsed.data.teamMemberId || null;
+    }
     if (parsed.data.password) {
       updateData.passwordHash = await hashPassword(parsed.data.password);
     }
@@ -61,6 +65,10 @@ export async function PUT(
         email: true,
         role: true,
         active: true,
+        teamMemberId: true,
+        teamMember: {
+          select: { id: true, name: true, badgeCode: true, designation: true },
+        },
         lastLoginAt: true,
         createdAt: true,
       },
@@ -70,7 +78,7 @@ export async function PUT(
   } catch (error) {
     console.error("Update admin user error:", error);
     return NextResponse.json(
-      { error: "Failed to update admin user" },
+      { error: "Failed to update account" },
       { status: 500 }
     );
   }

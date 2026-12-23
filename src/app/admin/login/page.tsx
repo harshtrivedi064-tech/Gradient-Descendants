@@ -44,14 +44,13 @@ export default function AdminLoginPage() {
             <ShieldCheck className="h-7 w-7" />
           </div>
           <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-cyan-400">
-            Restricted Access
+            Command &amp; Member Portal
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold gradient-text">
-            Command Console Login
+            Portal Sign In
           </h1>
           <p className="text-xs text-muted">
-            Sign in with your Co-Founder or Admin credentials to manage
-            Gradient Descendants.
+            Sign in with your Co-Founder, Admin, or Team Member credentials. Members see only their own profile &amp; QR Digital ID.
           </p>
         </div>
 

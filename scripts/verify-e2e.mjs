@@ -92,7 +92,7 @@ async function main() {
       ["/contact", "Contact Us"],
       ["/blog", "Public Announcements"],
       ["/blog/engineering-the-future-gradient-descendants", "Gradient Descendants"],
-      ["/admin/login", "Command Console Login"],
+      ["/admin/login", "Portal Sign In"],
     ];
 
     for (const [path, expectedText] of pages) {
@@ -159,6 +159,75 @@ async function main() {
     });
     assert.equal(createTeamRes.status, 201, "Admin create team member should return 201");
     const createdTeam = await createTeamRes.json();
+
+    // Test creating a MEMBER login linked to this TeamMember & verifying strict RBAC
+    const createMemberLoginRes = await fetch(`${BASE_URL}/api/admin/users`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+      body: JSON.stringify({
+        name: "E2E Verification Member",
+        email: "member-verify@gradientdescendants.org",
+        password: "MemberPass2026!",
+        role: "MEMBER",
+        teamMemberId: createdTeam.member.id,
+      }),
+    });
+    assert.equal(createMemberLoginRes.status, 201, "Create MEMBER login should return 201");
+    const memberUserJson = await createMemberLoginRes.json();
+
+    const memberLoginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "member-verify@gradientdescendants.org",
+        password: "MemberPass2026!",
+      }),
+    });
+    assert.equal(memberLoginRes.status, 200, "MEMBER login should succeed");
+    const memberCookie = memberLoginRes.headers.get("set-cookie").split(";")[0];
+
+    // MEMBER must get 403 on admin endpoints (applications, overview)
+    const memberAdminOverview = await fetch(`${BASE_URL}/api/admin/overview`, {
+      headers: { Cookie: memberCookie },
+    });
+    assert.equal(memberAdminOverview.status, 403, "MEMBER must be blocked from admin overview");
+    const memberApps = await fetch(`${BASE_URL}/api/applications`, {
+      headers: { Cookie: memberCookie },
+    });
+    assert.equal(memberApps.status, 403, "MEMBER must be blocked from applications");
+
+    // MEMBER can edit their own profile via /api/member/me
+    const memberPut = await fetch(`${BASE_URL}/api/member/me`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: memberCookie,
+      },
+      body: JSON.stringify({
+        name: "E2E Verification Member",
+        imageUrl: "/images/founders/harsh-trivedi.jpg",
+        bio: "Updated self-service bio",
+        skills: ["TypeScript", "QR Verification"],
+      }),
+    });
+    assert.equal(memberPut.status, 200, "MEMBER should update own profile");
+
+    // Verify public QR Digital ID verification page
+    const verifyBadgePage = await fetch(
+      `${BASE_URL}/team/id/${encodeURIComponent(createdTeam.member.badgeCode)}`
+    );
+    assert.equal(verifyBadgePage.status, 200, "Public QR verify page must return 200");
+    const verifyHtml = await verifyBadgePage.text();
+    assert.ok(verifyHtml.includes("E2E Verification Member"), "Verify page should render member");
+
+    await fetch(`${BASE_URL}/api/admin/users/${memberUserJson.user.id}`, {
+      method: "DELETE",
+      headers: { Cookie: cookieHeader },
+    });
+
     const delTeamRes = await fetch(
       `${BASE_URL}/api/team/${createdTeam.member.id}`,
       { method: "DELETE", headers: { Cookie: cookieHeader } }

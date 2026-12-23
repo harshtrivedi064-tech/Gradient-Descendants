@@ -42,6 +42,24 @@ async function start() {
     }
   }
 
+  const colCheck = await db.query(
+    `SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='User' AND column_name='teamMemberId'`
+  );
+  if (colCheck.rows.length === 0) {
+    const memberMigPath = path.join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "20261223000000_member_portal",
+      "migration.sql"
+    );
+    if (fs.existsSync(memberMigPath)) {
+      const sql2 = fs.readFileSync(memberMigPath, "utf8").replace(/^\uFEFF/, "");
+      await db.exec(sql2);
+      console.log("Applied member_portal migration to local PGlite.");
+    }
+  }
+
   const server = net.createServer((socket) => {
     let buffer = Buffer.alloc(0);
     let extendedQueue = [];

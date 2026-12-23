@@ -20,8 +20,14 @@ export async function POST(req: NextRequest) {
       const session = await getSession();
       if (!session) {
         return NextResponse.json(
-          { error: "Admin authentication required for media uploads" },
+          { error: "Authentication required for media uploads" },
           { status: 401 }
+        );
+      }
+      if (session.role === "MEMBER" && folder !== "member-profile") {
+        return NextResponse.json(
+          { error: "Members may only upload their own profile picture" },
+          { status: 403 }
         );
       }
     } else if (!file.name.toLowerCase().endsWith(".pdf")) {
