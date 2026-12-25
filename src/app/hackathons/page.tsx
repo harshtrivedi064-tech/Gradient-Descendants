@@ -39,16 +39,16 @@ export default async function HackathonsPage() {
         </Link>
       }
     >
-      <div className="relative border-l-2 border-violet-500/30 pl-6 sm:pl-10 space-y-8 ml-2">
+      <div className="relative border-l-2 border-violet-500/30 pl-5 sm:pl-10 space-y-6 sm:space-y-8 ml-3 sm:ml-4">
         {hackathons.map((h) => (
           <article
             key={h.id}
             id={h.slug}
-            className="relative glass-card rounded-3xl p-6 sm:p-8 space-y-5 scroll-mt-28"
+            className="relative glass-card rounded-3xl p-5 sm:p-8 space-y-5 scroll-mt-28"
           >
             {/* Timeline Beacon */}
             <span
-              className={`absolute -left-[33px] sm:-left-[49px] top-8 flex h-4 w-4 items-center justify-center rounded-full ${
+              className={`absolute -left-[29px] sm:-left-[49px] top-7 sm:top-8 flex h-4 w-4 items-center justify-center rounded-full ${
                 h.verifiedWinner
                   ? "bg-amber-400 shadow-[0_0_16px_#fbbf24]"
                   : "bg-cyan-400 shadow-[0_0_14px_#22d3ee]"

@@ -78,10 +78,11 @@ export function HeroCanvas() {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const isMobile = window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer | null = null;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: true,
         powerPreference: "high-performance",
       });
@@ -94,7 +95,9 @@ export function HeroCanvas() {
     const height = container.clientHeight || window.innerHeight;
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2)
+    );
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
@@ -124,7 +127,7 @@ export function HeroCanvas() {
       uColorC: { value: new THREE.Color(0x22d3ee) },
     };
 
-    const coreGeo = new THREE.IcosahedronGeometry(1.38, 32);
+    const coreGeo = new THREE.IcosahedronGeometry(1.38, isMobile ? 14 : 28);
     const coreMat = new THREE.ShaderMaterial({
       uniforms: coreUniforms,
       vertexShader: CORE_VERTEX_SHADER,
@@ -181,7 +184,7 @@ export function HeroCanvas() {
     scene.add(coreGroup);
 
     // ==================== 2. NEURAL CONSTELLATION NODES + LINES ====================
-    const nodeCount = 46;
+    const nodeCount = isMobile ? 22 : 44;
     const nodePositions: THREE.Vector3[] = [];
     const nodeVelocities: THREE.Vector3[] = [];
 
@@ -219,7 +222,12 @@ export function HeroCanvas() {
     scene.add(neuralLines);
 
     // ==================== 3. ANIMATED GRADIENT WAVE TERRAIN ====================
-    const waveGeo = new THREE.PlaneGeometry(28, 16, 64, 40);
+    const waveGeo = new THREE.PlaneGeometry(
+      28,
+      16,
+      isMobile ? 28 : 56,
+      isMobile ? 18 : 36
+    );
     const waveMat = new THREE.MeshBasicMaterial({
       color: 0x6366f1,
       wireframe: true,
@@ -239,7 +247,7 @@ export function HeroCanvas() {
 
     // ==================== 4. LUMINOUS PLASMA PARTICLE FIELD ====================
     const glowTex = createGlowTexture();
-    const particleCount = 720;
+    const particleCount = isMobile ? 260 : 680;
     const pGeo = new THREE.BufferGeometry();
     const pPositions = new Float32Array(particleCount * 3);
     const pColors = new Float32Array(particleCount * 3);

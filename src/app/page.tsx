@@ -5,36 +5,52 @@ import { HomeClient } from "@/components/home/HomeClient";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, stats, operations, projects, announcements, hackathons] =
-    await Promise.all([
-      getSiteSettingsMap(),
-      getLiveStatistics(),
-      prisma.operation
-        .findMany({
-          orderBy: [{ featured: "desc" }, { startDate: "asc" }],
-          take: 6,
-        })
-        .catch(() => []),
-      prisma.project
-        .findMany({
-          orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-          take: 3,
-        })
-        .catch(() => []),
-      prisma.announcement
-        .findMany({
-          where: { active: true },
-          orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-          take: 4,
-        })
-        .catch(() => []),
-      prisma.hackathon
-        .findMany({
-          orderBy: { createdAt: "asc" },
-          take: 7,
-        })
-        .catch(() => []),
-    ]);
+  const settings = await getSiteSettingsMap();
+  const stats = await getLiveStatistics();
+
+  const [operations, projects, announcements, hackathons] = await Promise.all([
+    prisma.operation
+      .findMany({
+        orderBy: [{ featured: "desc" }, { startDate: "asc" }],
+        take: 6,
+      })
+      .catch(() => []),
+    prisma.project
+      .findMany({
+        orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+        take: 3,
+      })
+      .catch(() => []),
+    prisma.announcement
+      .findMany({
+        where: { active: true },
+        orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
+        take: 4,
+      })
+      .catch(() => []),
+    prisma.hackathon
+      .findMany({
+        orderBy: { createdAt: "asc" },
+        take: 7,
+      })
+      .catch(() => []),
+  ]);
+
+  const [founders, members] = await Promise.all([
+    prisma.founder
+      .findMany({
+        orderBy: { displayOrder: "asc" },
+        take: 4,
+      })
+      .catch(() => []),
+    prisma.teamMember
+      .findMany({
+        where: { active: true },
+        orderBy: [{ featured: "desc" }, { joiningDate: "asc" }],
+        take: 8,
+      })
+      .catch(() => []),
+  ]);
 
   return (
     <HomeClient
@@ -61,6 +77,9 @@ export default async function HomePage() {
         category: p.category,
         status: p.status,
         techStack: p.techStack,
+        coverImage: p.coverImage,
+        githubUrl: p.githubUrl,
+        liveUrl: p.liveUrl,
       }))}
       announcements={announcements.map((a) => ({
         id: a.id,
@@ -77,6 +96,23 @@ export default async function HomePage() {
         eventName: h.eventName,
         organizer: h.organizer,
         verifiedWinner: h.verifiedWinner,
+      }))}
+      founders={founders.map((f) => ({
+        id: f.id,
+        name: f.name,
+        roleTitle: f.roleTitle,
+        photoUrl: f.photoUrl,
+        skills: f.skills,
+        githubUrl: f.githubUrl,
+        linkedinUrl: f.linkedinUrl,
+      }))}
+      teamMembers={members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        designation: m.designation,
+        department: m.department,
+        imageUrl: m.imageUrl,
+        badgeCode: m.badgeCode,
       }))}
     />
   );

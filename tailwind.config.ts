@@ -11,8 +11,8 @@ const config: Config = {
     extend: {
       colors: {
         void: "#03040a",
-        abyss: "#070915",
-        obsidian: "#0b0f21",
+        abyss: "#060814",
+        obsidian: "#0b1024",
         electric: {
           purple: "#8b5cf6",
           violet: "#a855f7",
@@ -34,17 +34,25 @@ const config: Config = {
       animation: {
         "pulse-slow": "pulse 5s cubic-bezier(0.4, 0, 0.6, 1) infinite",
         "spin-slow": "spin 18s linear infinite",
+        "spin-reverse": "spin 24s linear infinite reverse",
         float: "float 6s ease-in-out infinite",
         shimmer: "shimmer 2.5s linear infinite",
+        "streak-x": "streakX 3.4s linear infinite",
       },
       keyframes: {
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-12px)" },
+          "50%": { transform: "translateY(-10px)" },
         },
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
+        },
+        streakX: {
+          "0%": { transform: "translateX(-100%)", opacity: "0" },
+          "20%": { opacity: "0.9" },
+          "80%": { opacity: "0.9" },
+          "100%": { transform: "translateX(220%)", opacity: "0" },
         },
       },
     },

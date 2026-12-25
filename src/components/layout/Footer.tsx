@@ -138,8 +138,18 @@ export function Footer({
                 </Link>
               </li>
               <li>
+                <Link href="/events" className="hover:text-white transition-colors">
+                  Events &amp; Schedule
+                </Link>
+              </li>
+              <li>
                 <Link href="/hackathons" className="hover:text-white transition-colors">
                   Hackathon Archive
+                </Link>
+              </li>
+              <li>
+                <Link href="/gallery" className="hover:text-white transition-colors">
+                  Media Gallery
                 </Link>
               </li>
               <li>

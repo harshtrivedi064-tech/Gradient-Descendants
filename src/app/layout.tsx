@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ScrollProgress } from "@/components/effects/ScrollProgress";
 import { CustomCursor } from "@/components/effects/CustomCursor";
 import { LoadingScreen } from "@/components/effects/LoadingScreen";
+import { PageTransition } from "@/components/effects/PageTransition";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { getSiteSettingsMap } from "@/lib/settings";
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+const INTRO_BOOT_SCRIPT = `try{var p=location.pathname||'';var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!rm&&p.indexOf('/admin')!==0){document.documentElement.dataset.gdIntro='pending';}}catch(e){}`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -39,6 +42,8 @@ export default async function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -51,12 +56,17 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased selection:bg-violet-500/40">
+        <div
+          id="gd-intro-boot-veil"
+          aria-hidden="true"
+          className="fixed inset-0 z-[99] bg-[#03040a]"
+        />
         <ThemeProvider>
           <LoadingScreen />
           <ScrollProgress />
           <CustomCursor />
           <Navbar commandStatus={settings.commandStatus || "OPERATIONAL"} />
-          {children}
+          <PageTransition>{children}</PageTransition>
           <Footer contactEmail={settings.contactEmail} />
         </ThemeProvider>
       </body>
